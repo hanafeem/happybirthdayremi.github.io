@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Birthday Surprise - Vibrant Photo Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-fuchsia: #ff007f;
+            --bg-cream-dark: #f5e6cc;
+            --cake-cream: #fffdfa;
+            --cake-shadow: rgba(0,0,0,0.15);
+            --soft-pink: #ffc0cb;
+            --deep-pink: #ff69b4;
+            --peach-dark: #ff8c69;
+            --text-purple-dark: #4a1f5a;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Kanit', sans-serif;
+            background: linear-gradient(135deg, var(--bg-fuchsia) 0%, var(--bg-cream-dark) 100%);
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden; color: var(--text-purple-dark);
+        }
+
+        .photo-frame {
+            border: 4px solid #fff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            object-fit: cover;
+            transition: transform 0.3s;
+        }
+
+        /* --- 1. หน้าล็อก --- */
+        #lock-screen {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 2.5rem 2rem 3rem;
+            border-radius: 35px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 85%; max-width: 320px; z-index: 1000;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: 0.8s ease-in-out;
+        }
+
+        .profile-photo { width: 100px; height: 100px; border-radius: 50%; margin-bottom: 1.5rem; }
+        .pass-display { font-size: 2.2rem; letter-spacing: 12px; color: var(--deep-pink); margin: 10px 0 30px; }
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .key { padding: 20px; background: #fff; border: 1px solid #ddd; border-radius: 50%; cursor: pointer; font-size: 1.4rem; color: var(--text-purple-dark); box-shadow: 0 4px 10px rgba(0,0,0,0.08); transition: 0.2s; }
+        .key:active { transform: scale(0.95); background: var(--bg-cream-dark); }
+        .key.clear { color: #ff6b6b; }
+        .key.ok { color: #51cf66; }
+
+        /* --- 2. หน้าเค้ก --- */
+        #cake-screen { display: none; width: 100%; height: 100%; position: relative; }
+        .main-wrapper {
+            position: absolute; top: 58%; left: 50%; transform: translate(-50%, -50%);
+            display: flex; flex-direction: column; align-items: center; width: 320px;
+        }
+
+        #cake-master { position: relative; z-index: 5; text-align: center; transition: opacity 0.5s; margin-bottom: 30px;}
+        .candles-row { display: flex; justify-content: center; gap: 15px; margin-bottom: -10px; }
+        .candle { position: relative; width: 8px; height: 55px; background: linear-gradient(180deg, var(--peach-dark), #ffd700); border-radius: 4px; }
+        .flame { position: absolute; top: -25px; left: 50%; transform: translateX(-50%) scale(0); width: 14px; height: 22px; background: radial-gradient(circle at 50% 10%, #fff 20%, #ffeb3b 50%, #ff9800 100%); border-radius: 50%; transition: 0.3s; transform-origin: bottom center; }
+        .candle.lit .flame { transform: translateX(-50%) scale(1); animation: flicker 0.6s infinite alternate, glow 1s infinite alternate; }
+        
+        @keyframes flicker { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.1); } }
+        @keyframes glow { from { box-shadow: 0 0 15px rgba(255, 165, 0, 0.6); } to { box-shadow: 0 0 30px rgba(255, 165, 0, 0.9); } }
+
+        .cake-top { width: 200px; height: 50px; background: var(--cake-cream); border-radius: 50px 50px 0 0; position: relative; margin: 0 auto; }
+        .cake-top::after { content: ''; position: absolute; bottom: -10px; left: 20px; width: 160px; height: 15px; background: var(--cake-cream); border-radius: 0 0 50px 50px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .cake-bottom { width: 200px; height: 90px; background: #ffe4e1; border-radius: 0 0 10px 10px; margin: 0 auto; box-shadow: 0 5px 25px var(--cake-shadow); }
+        .plate { width: 260px; height: 12px; background: #fff; border-radius: 50px; margin: -5px auto 0; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+
+        .cake-gallery { display: flex; justify-content: center; gap: 10px; margin-top: 10px; transition: 0.5s; }
+        .gallery-photo { width: 60px; height: 60px; border-radius: 10px; }
+        .gallery-photo:nth-child(1) { transform: rotate(-5deg); }
+        .gallery-photo:nth-child(3) { transform: rotate(5deg); }
+
+        .btn-blow { padding: 15px 40px; background: linear-gradient(45deg, var(--deep-pink), var(--peach-dark)); color: white; border: none; border-radius: 30px; font-size: 1.1rem; cursor: pointer; opacity: 0; pointer-events: none; transition: 0.5s; margin-top: 20px; box-shadow: 0 5px 20px rgba(255,105,180,0.4); }
+        .btn-blow.show { opacity: 1; pointer-events: auto; }
+
+        /* --- ส่วนที่เพิ่มใหม่: ข้อความบอกให้เปิดซอง --- */
+        #open-guide {
+            position: absolute;
+            top: -260px; /* อยู่เหนือตำแหน่งซองที่เด้งขึ้นมา */
+            color: #fff;
+            text-align: center;
+            opacity: 0;
+            transition: 0.8s;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #open-guide p {
+            margin: 0;
+            font-size: 1.1rem;
+            background: rgba(74, 31, 90, 0.6);
+            padding: 5px 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+        }
+        .bounce-finger {
+            font-size: 2rem;
+            display: block;
+            animation: fingerBounce 0.8s infinite alternate;
+        }
+        @keyframes fingerBounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(10px); }
+        }
+
+        /* --- 3. ซองจดหมาย --- */
+        #envelope-wrapper { position: absolute; top: 40px; width: 180px; height: 120px; background: #fff; border-radius: 8px; box-shadow: 0 15px 40px rgba(0,0,0,0.4); cursor: pointer; z-index: 2; transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275); opacity: 0; }
+        .flap { position: absolute; top: 0; left: 0; width: 0; height: 0; border-left: 90px solid transparent; border-right: 90px solid transparent; border-top: 70px solid var(--soft-pink); transform-origin: top; transition: transform 0.6s; z-index: 3; border-radius: 8px 8px 0 0; }
+        .heart-seal { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%) scale(1.5); z-index: 4; color: #ff3366; }
+
+        /* --- 4. หน้าจดหมาย --- */
+        #letter-paper { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); width: 90vw; height: 75vh; max-width: 360px; background: var(--cake-cream); border-radius: 20px; z-index: 2000; padding: 40px 25px; box-shadow: 0 20px 80px rgba(0,0,0,0.6); opacity: 0; transition: 0.9s; overflow-y: auto; text-align: center; color: var(--text-purple-dark); }
+        #letter-paper.open { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        .letter-special-photo { width: 120px; height: 120px; border-radius: 15px; margin-bottom: 20px; }
+        #letter-paper h2 { color: var(--deep-pink); font-size: 1.6rem; margin-bottom: 20px; }
+        #letter-paper img.memory-photo { width: 100%; border-radius: 15px; margin: 20px 0; border: 5px solid #fff; }
+        .close-btn { color: var(--deep-pink); margin-top: 30px; display: inline-block; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <div id="lock-screen">
+        <img src="pic/mi.png" class="photo-frame profile-photo" alt="Profile">
+        <h3 style="font-weight: 300; margin-bottom: 5px;">Special Box</h3>
+        <p style="color: var(--text-purple-dark);">รหัสผ่านวันเดือนปีเกิดของเธอ</p>
+        <h2 style="color: var(--text-purple-dark); margin: 0;">xx/xx/xxxx</h2>
+        <div class="pass-display" id="display">________</div>
+        <div class="keypad">
+            <button class="key" onclick="press(1)">1</button><button class="key" onclick="press(2)">2</button><button class="key" onclick="press(3)">3</button>
+            <button class="key" onclick="press(4)">4</button><button class="key" onclick="press(5)">5</button><button class="key" onclick="press(6)">6</button>
+            <button class="key" onclick="press(7)">7</button><button class="key" onclick="press(8)">8</button><button class="key" onclick="press(9)">9</button>
+            <button class="key clear" onclick="resetPass()">C</button><button class="key" onclick="press(0)">0</button><button class="key ok" onclick="checkPass()">OK</button>
+        </div>
+    </div>
+
+    <div id="cake-screen">
+        <div class="main-wrapper">
+            
+            <div id="open-guide">
+                <p>จิ้มเปิดซองจดหมายสิ!</p>
+                <span class="bounce-finger">👇</span>
+            </div>
+
+            <div id="envelope-wrapper" onclick="pullLetter()">
+                <div class="flap" id="envelope-flap"></div>
+                <div class="heart-seal">❤️</div>
+            </div>
+
+            <div id="cake-master">
+                <p id="hint-text" style="color: var(--text-purple-dark); font-size: 0.9rem; margin-bottom: 20px;">จิ้มเพื่อจุดเทียนให้ครบนะ ✨</p>
+                <div class="candles-row">
+                    <div class="candle" onclick="light(this)"><div class="flame"></div></div>
+                    <div class="candle" onclick="light(this)"><div class="flame"></div></div>
+                    <div class="candle" onclick="light(this)"><div class="flame"></div></div>
+                    <div class="candle" onclick="light(this)"><div class="flame"></div></div>
+                    <div class="candle" onclick="light(this)"><div class="flame"></div></div>
+                </div>
+                <div class="cake-top"></div>
+                <div class="cake-bottom"></div>
+                <div class="plate"></div>
+            </div>
+
+            <div id="cake-gallery" class="cake-gallery">
+                <img src="pic/q.png" class="photo-frame gallery-photo" alt="1">
+                <img src="pic/b.jpg" class="photo-frame gallery-photo" alt="2">
+                <img src="pic/m.png" class="photo-frame gallery-photo" alt="3">
+            </div>
+
+            <button id="blow-btn" class="btn-blow" onclick="blowOut()">อธิษฐานแล้วเป่าเลยนะ ✨</button>
+        </div>
+
+        <div id="letter-paper">
+            <img src="pic/cake.png" class="photo-frame letter-special-photo" alt="Special">
+            <h2>Happy Birthday!</h2>
+            <p>สุขสันต์วันเกิดนะเธอ 🎉</p>
+            <p>ขอให้ปีนี้เป็นปีที่ดี เลิกดื้อเลิกนอยด์ได้แล้วนะ</p>
+            <p>เราขอให้ปีนี้เป็นปีที่แกค้นพบความสุขเล็กๆ ในทุกวัน</p>
+            <p>และขอให้ใจแกเข้มแข็งขึ้นในแบบที่แกเป็น</p>
+            <p>ขอให้แกสมหวังในสิ่งที่รอคอย</p>
+            <p>และขอให้มีแต่คนรักและถนอมความรู้สึกแกนะ</p>
+            <p>มีความสุขมากๆ นะเพื่อน REMI🎉</p>
+            <img src="pic/a.jpg" class="photo-frame memory-photo" alt="Memory">
+            <span class="close-btn" onclick="closeLetter()">กลับไปดูเค้ก</span>
+        </div>
+    </div>
+
+    <script>
+        let input = "";
+        const correct = "11042546";
+        let litCount = 0;
+
+        function press(n) { if(input.length < 8) { input += n; updateDisplay(); } }
+        function resetPass() { input = ""; updateDisplay(); }
+        function updateDisplay() { document.getElementById('display').innerText = input.padEnd(8, '_'); }
+
+        function checkPass() {
+            if(input === correct) {
+                document.getElementById('lock-screen').style.opacity = "0";
+                setTimeout(() => {
+                    document.getElementById('lock-screen').style.display = 'none';
+                    document.getElementById('cake-screen').style.display = 'block';
+                }, 800);
+            } else { resetPass(); }
+        }
+
+        function light(el) {
+            if(!el.classList.contains('lit')) {
+                el.classList.add('lit');
+                litCount++;
+                if(litCount === 5) {
+                    document.getElementById('hint-text').innerText = "พร้อมแล้ว... เป่าเลย!";
+                    document.getElementById('blow-btn').classList.add('show');
+                }
+            }
+        }
+
+        function blowOut() {
+            document.querySelectorAll('.flame').forEach(f => f.style.transform = 'translateX(-50%) scale(0)');
+            document.getElementById('blow-btn').classList.remove('show');
+            document.getElementById('hint-text').style.opacity = '0';
+            document.getElementById('cake-gallery').style.opacity = '0';
+
+            const env = document.getElementById('envelope-wrapper');
+            env.style.opacity = "1";
+            env.style.top = "-190px"; 
+
+            // แสดงข้อความไกด์หลังจากซองจดหมายเลื่อนขึ้นมาเสร็จ
+            setTimeout(() => {
+                document.getElementById('open-guide').style.opacity = '1';
+            }, 1000);
+        }
+
+        function pullLetter() {
+            document.getElementById('open-guide').style.opacity = '0'; // ซ่อนข้อความไกด์เมื่อกด
+            document.getElementById('envelope-flap').style.transform = 'rotateX(180deg)';
+            setTimeout(() => {
+                document.getElementById('letter-paper').classList.add('open');
+                document.getElementById('cake-master').style.opacity = "0.2";
+            }, 600);
+        }
+
+        function closeLetter() {
+            document.getElementById('letter-paper').classList.remove('open');
+            document.getElementById('cake-master').style.opacity = "1";
+            document.getElementById('cake-gallery').style.opacity = '1';
+            document.getElementById('envelope-flap').style.transform = 'rotateX(0deg)';
+        }
+    </script>
+</body>
+</html>
